@@ -59,6 +59,30 @@ export default function AdminDashboard({ token, onLoginSuccess, onLogout }: Admi
   const [ordersSearch, setOrdersSearch] = useState('');
   const [ordersStatusFilter, setOrdersStatusFilter] = useState('All');
 
+  // Helper to parse responses safely to avoid JSON structure error on missing backend routes
+  const safeJsonParse = async (res: Response, contextDescription: string) => {
+    const contentType = res.headers.get('content-type');
+    if (!contentType || !contentType.includes('application/json')) {
+      const textDetails = await res.text();
+      console.error(`Received invalid JSON content for ${contextDescription}:`, textDetails);
+      
+      if (textDetails.trim().startsWith('<') || textDetails.includes('The page') || textDetails.includes('Cannot GET') || textDetails.includes('Cannot POST') || textDetails.includes('404')) {
+        throw new Error(
+          `API endpoint offline: Server returned HTML web page instead of JSON. ` +
+          `Since your web app is hosted, please ensure that you started the Express backend server (using 'npm run Dev/Start' or Node server runtime) ` +
+          `instead of serving static HTML pages alone.`
+        );
+      }
+      throw new Error(`Server returned plain text instead of JSON: ${textDetails.substring(0, 160)}`);
+    }
+
+    try {
+      return await res.json();
+    } catch (err) {
+      throw new Error(`Failed to parse response payload as valid JSON: ${err}`);
+    }
+  };
+
   // Load Data
   const fetchData = async () => {
     if (!token) return;
@@ -68,34 +92,42 @@ export default function AdminDashboard({ token, onLoginSuccess, onLogout }: Admi
       const statsRes = await fetch('/api/analytics', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      const statsData = await statsRes.json();
-      if (statsRes.ok) setStats(statsData);
+      if (statsRes.ok) {
+        const statsData = await safeJsonParse(statsRes, 'analytics');
+        setStats(statsData);
+      }
 
       // 2. Fetch Orders
       const ordersRes = await fetch('/api/orders', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      const ordersData = await ordersRes.json();
-      if (ordersRes.ok) setOrders(ordersData);
+      if (ordersRes.ok) {
+        const ordersData = await safeJsonParse(ordersRes, 'orders');
+        setOrders(ordersData);
+      }
 
       // 3. Fetch Products
       const productsRes = await fetch('/api/products');
-      const productsData = await productsRes.json();
-      if (productsRes.ok) setProducts(productsData);
+      if (productsRes.ok) {
+        const productsData = await safeJsonParse(productsRes, 'products');
+        setProducts(productsData);
+      }
 
       // 4. Fetch Slides
       const slidesRes = await fetch('/api/slides');
-      const slidesData = await slidesRes.json();
-      if (slidesRes.ok) setSlides(slidesData);
+      if (slidesRes.ok) {
+        const slidesData = await safeJsonParse(slidesRes, 'slides');
+        setSlides(slidesData);
+      }
 
       // 5. Fetch Settings
       const settingsRes = await fetch('/api/settings');
       if (settingsRes.ok) {
-        const settingsData = await settingsRes.json();
+        const settingsData = await safeJsonParse(settingsRes, 'settings');
         setAutoEmailEnabled(!!settingsData.autoEmailNotificationOnDelivery);
       }
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching admin data:', err);
     } finally {
       setIsLoading(false);
@@ -124,7 +156,7 @@ export default function AdminDashboard({ token, onLoginSuccess, onLogout }: Admi
         body: JSON.stringify({ username: username.trim(), password: password.trim() })
       });
 
-      const data = await res.json();
+      const data = await safeJsonParse(res, 'admin login');
       if (!res.ok) {
         throw new Error(data.error || 'Invalid credentials');
       }

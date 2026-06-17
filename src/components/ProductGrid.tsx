@@ -6,9 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import { Product } from '../types.js';
 import { 
-  ExternalLink, 
   ShoppingCart, 
-  Sparkles, 
   Apple, 
   Smartphone, 
   Box, 
@@ -17,10 +15,12 @@ import {
   ChevronLeft, 
   ChevronRight, 
   Play, 
-  Star,
-  Settings,
   Flame,
-  Award
+  Award,
+  Download,
+  Target,
+  Eye,
+  Sparkles
 } from 'lucide-react';
 
 interface ProductGridProps {
@@ -85,27 +85,68 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
   // Extract unique categories dynamically
   const categoriesList = ['All', ...Array.from(new Set(products.map(p => p.category)))];
 
-  // Helper to parse features from category or name
+  // Smart feature list mapping to emulate the exact tags from the reference image
   const getProductFeatures = (p: Product) => {
-    if (p.category.toLowerCase().includes('game') || p.category.toLowerCase().includes('top-up')) {
-      return ['no jailbreak', 'easy install', 'auto aim', 'esp lines', 'streamer mode'];
+    const titleLower = p.title.toLowerCase();
+    const descLower = p.description.toLowerCase();
+    
+    // Check if the description explicitly mentions tags or has comma separated attributes at the end
+    if (descLower.includes('tags:') || descLower.includes('features:')) {
+      const match = p.description.match(/(?:tags|features):\s*(.+)/i);
+      if (match && match[1]) {
+        return match[1].split(',').map(t => t.trim().toLowerCase());
+      }
     }
-    if (p.category.toLowerCase().includes('commerce')) {
-      return ['bKash/Nagad', 'bento dashboard', 'instant routing', 'SEO optimized', 'secure SSL'];
+
+    // Keyword detection
+    let tags: string[] = [];
+    if (titleLower.includes('fluorite') || descLower.includes('fluorite')) {
+      tags = ['No jailbrack', 'easy install', 'auto aim', 'esp', 'streamer mode'];
+    } else if (titleLower.includes('certificate') || descLower.includes('certificate')) {
+      tags = ['gbox', 'esige', 'ksige', 'no revoke', 'instant'];
+    } else if (titleLower.includes('pubg') || titleLower.includes('free fire') || titleLower.includes('ff') || titleLower.includes('panel')) {
+      tags = ['anti-ban', 'easy play', 'high damage', 'no root', 'esp lines'];
+    } else if (p.category.toLowerCase().includes('ios') || titleLower.includes('ios') || titleLower.includes('iphone')) {
+      tags = ['No jailbreak', 'easy setup', 'secure', 'updated', 'smooth'];
+    } else {
+      // Default fallback
+      tags = ['verified', 'instant delivery', '24/7 support'];
     }
-    return ['news agency', 'editorial build', 'mobile friendly', 'dark default', 'lazy layout'];
+    
+    return tags;
+  };
+
+  // Helper to map specific Lucide icons to tag names to match the user's reference image
+  const getTagIcon = (tag: string) => {
+    const lower = tag.toLowerCase();
+    if (lower.includes('jailbreak') || lower.includes('jailbrack')) {
+      return <Tag className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
+    }
+    if (lower.includes('install') || lower.includes('setup') || lower.includes('easy')) {
+      return <Download className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
+    }
+    if (lower.includes('aim') || lower.includes('target') || lower.includes('bot')) {
+      return <Target className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
+    }
+    if (lower.includes('esp')) {
+      return <Eye className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
+    }
+    if (lower.includes('streamer') || lower.includes('mode')) {
+      return <Tag className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
+    }
+    return <Tag className="w-3.5 h-3.5 text-purple-400 shrink-0" />;
   };
 
   // Helper to choose right tech platform icon matching screenshot
   const getPlatformIcon = (p: Product) => {
     const input = (p.title + ' ' + p.description).toLowerCase();
     if (input.includes('ios') || input.includes('iphone') || input.includes('apple')) {
-      return <Apple className="w-4 h-4 text-slate-150" />;
+      return <Apple className="w-5 h-5 text-purple-400" />;
     }
     if (input.includes('android') || input.includes('mobile') || input.includes('root') || input.includes('drip')) {
-      return <Smartphone className="w-4 h-4 text-slate-150" />;
+      return <Smartphone className="w-5 h-5 text-purple-400" />;
     }
-    return <Box className="w-4 h-4 text-purple-400" />;
+    return <Box className="w-5 h-5 text-purple-400" />;
   };
 
   // Filter products by clicked tab
@@ -126,7 +167,7 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
     <div className="space-y-12">
       
       {/* 1. INTERACTIVE HERO CAROUSEL */}
-      <section className="relative overflow-hidden rounded-[24px] border-2 border-purple-950/40 bg-[#0e0f17] shadow-2xl h-[300px] sm:h-[400px]">
+      <section className="relative overflow-hidden rounded-[24px] border-2 border-purple-950/40 bg-[#0e0f17] shadow-xl h-[300px] sm:h-[400px]">
         
         {/* Carousel slides container */}
         {activeSlides.map((slide, index) => {
@@ -236,7 +277,7 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
               onClick={() => setSelectedCategory(cat)}
               className={`cursor-pointer px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold tracking-wide transition-all outline-none border ${
                 selectedCategory === cat
-                  ? 'bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-600/20'
+                  ? 'bg-purple-600 text-white border-purple-500 shadow-md shadow-purple-600/20'
                   : 'bg-[#0d0e15] text-slate-400 hover:text-slate-200 border-purple-950/30'
               }`}
             >
@@ -262,12 +303,14 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
               <div key={categoryName} className="space-y-8">
                 
                 {/* Category Header exactly matching RubbixShop screenshot */}
-                <div className="flex items-center gap-4">
-                  <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-wider whitespace-nowrap bg-purple-500/10 border-l-4 border-purple-500 rounded-r-lg px-4.5 py-2 flex items-center gap-2">
+                <div className="flex items-center justify-center gap-4 py-2">
+                  <div className="h-px bg-gradient-to-r from-transparent via-[#26214a]/60 to-purple-500/40 flex-1"></div>
+                  <h3 className="text-sm sm:text-base font-black text-white uppercase tracking-wider px-6 py-2 bg-[#11131e]/60 rounded-xl border border-purple-950/45 flex items-center gap-2 relative">
                     <Flame className="w-4 h-4 text-purple-400 shrink-0" />
-                    {categoryName.toUpperCase()} PANEL
+                    <span>{categoryName.toUpperCase()} PANEL</span>
+                    <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]"></span>
                   </h3>
-                  <div className="h-0.5 bg-gradient-to-r from-purple-900/30 via-slate-800/10 to-transparent flex-1"></div>
+                  <div className="h-px bg-gradient-to-l from-transparent via-[#26214a]/60 to-purple-500/40 flex-1"></div>
                 </div>
 
                 {/* Grid for this category's products */}
@@ -278,100 +321,106 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
                     return (
                       <div 
                         key={p.id}
-                        className="group flex flex-col h-full bg-[#11121d] border-2 border-purple-950/35 hover:border-purple-500/40 rounded-3xl overflow-hidden shadow-lg hover:shadow-purple-700/10 transition-all duration-300"
+                        className="group flex flex-col h-full bg-[#11131e] border border-[#26214a]/80 hover:border-purple-500/50 rounded-[28px] overflow-hidden shadow-lg hover:shadow-[0_0_24px_rgba(168,85,247,0.15)] transition-all duration-300 relative"
+                        id={`product-card-${p.id}`}
                       >
                         
                         {/* Top title and platform/verify bar */}
-                        <div className="px-5 py-4.5 bg-[#0e0f17]/80 border-b border-purple-950/20 flex items-center justify-between">
-                          <div className="flex items-center gap-2.5 max-w-[70%]">
-                            <span className="p-1.5 rounded-xl bg-purple-500/10 border border-purple-400/20 text-purple-400 shrink-0">
-                              {platIcon}
-                            </span>
-                            <h4 className="text-xs sm:text-sm font-black text-slate-100 uppercase tracking-wide truncate group-hover:text-purple-300 transition-colors">
+                        <div className="px-5 pt-5 pb-3 flex items-center gap-3">
+                          {/* Platform logo square */}
+                          <div className="w-12 h-12 rounded-[18px] bg-[#0d0e15] border border-purple-950/40 flex items-center justify-center shrink-0 shadow-inner group-hover:border-purple-500/30 transition-colors">
+                            {platIcon}
+                          </div>
+                          
+                          {/* Title and verified state column */}
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-sm font-black text-white uppercase tracking-wide truncate group-hover:text-purple-300 transition-colors">
                               {p.title}
                             </h4>
-                          </div>
-
-                          {/* Green check verify badge */}
-                          <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full text-[10px] text-emerald-400 font-bold shrink-0">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-                            <span>Verified</span>
+                            
+                            {/* Verified check */}
+                            <div className="flex items-center gap-1.5 mt-0.5 text-emerald-400">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              <span className="text-[11px] font-bold tracking-wide">Verified</span>
+                            </div>
                           </div>
                         </div>
 
-                        {/* Image Preview screenshot */}
-                        <div className="relative aspect-video overflow-hidden bg-[#0c0d13]">
-                          <img
-                            src={p.imageUrl}
-                            alt={p.title}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-transform duration-500"
-                          />
-                          <div className="absolute top-3 left-3 bg-[#0d0e14]/90 backdrop-blur-md text-purple-400 text-[9px] font-black px-2.5 py-1 rounded-md border border-purple-950/30 uppercase tracking-widest font-mono">
-                            {p.category}
+                        {/* Image Preview - Inset screenshot matching reference layout */}
+                        <div className="px-5 pb-1">
+                          <div className="relative aspect-video rounded-2xl overflow-hidden bg-[#0c0d13] border border-purple-950/20 group-hover:border-purple-500/20 transition-colors">
+                            <img
+                              src={p.imageUrl}
+                              alt={p.title}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-[1.02] transition-transform duration-500"
+                            />
+                            {/* Small category tag */}
+                            <div className="absolute top-2.5 right-2.5 bg-[#0d0e14]/90 backdrop-blur-md text-purple-400 text-[9px] font-black px-2 py-0.5 rounded border border-purple-950/30 uppercase tracking-widest font-mono">
+                              {p.category}
+                            </div>
                           </div>
                         </div>
 
                         {/* Description content */}
-                        <div className="flex flex-col flex-1 p-5 space-y-4">
+                        <div className="flex flex-col flex-1 px-5 pt-3 pb-4">
                           <div className="flex-1 space-y-3">
-                            <p className="text-xs text-slate-400 font-semibold leading-relaxed line-clamp-3">
+                            <p className="text-xs text-slate-400 font-medium leading-relaxed line-clamp-3">
                               {p.description}
                             </p>
 
-                            {/* Tags pill list matching Image 3 and 4 */}
+                            {/* Tags pill list matching reference screen tags */}
                             <div className="flex flex-wrap gap-1.5 pt-1.5">
                               {features.map((feat) => (
                                 <span 
                                   key={feat}
-                                  className="bg-purple-950/40 text-purple-300 hover:bg-purple-900/20 border border-purple-900/20 text-[9px] font-bold px-2 py-1 rounded-lg tracking-wide uppercase transition-colors"
+                                  className="bg-[#131525] hover:bg-[#181a30] border border-purple-950/50 text-purple-300 text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition-colors group-hover:border-purple-950/80"
                                 >
-                                  🏷️ {feat}
+                                  {getTagIcon(feat)}
+                                  <span className="lowercase">{feat}</span>
                                 </span>
                               ))}
                             </div>
                           </div>
+                        </div>
 
-                          {/* Pricing and Action row matching Image 3, 4, 5 */}
-                          <div className="border-t border-purple-950/20 pt-4.5 space-y-4">
-                            
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Estimated Cost:</span>
-                              <div className="text-right">
-                                <span className="text-base sm:text-lg font-black text-emerald-400 flex items-center justify-end gap-1 font-mono">
-                                  <Tag className="w-4 h-4 text-emerald-400" />
-                                  From ৳{p.price.toLocaleString()} BDT
-                                </span>
-                                <span className="text-[10px] text-slate-500 font-mono">
-                                  Approx. ${(p.price / 120).toFixed(0)} USD
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Action capsule buttons */}
-                            <div className="flex gap-2.5">
-                              {p.liveLink ? (
-                                <a
-                                  href={p.liveLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="cursor-pointer bg-red-500 hover:bg-red-600 font-bold text-white text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1"
-                                >
-                                  <Play className="w-3 h-3 text-white fill-white" />
-                                  Demo
-                                </a>
-                              ) : null}
-
-                              <button
-                                onClick={() => onOrderClick(p)}
-                                className="cursor-pointer flex-1 bg-purple-600 hover:bg-purple-500 font-bold text-white text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-purple-950/40 active:scale-[0.98]"
-                              >
-                                <ShoppingCart className="w-3.5 h-3.5" />
-                                Buy
-                              </button>
-                            </div>
-
+                        {/* Pricing and Action row matching reference layout */}
+                        <div className="border-t border-[#26214a]/30 bg-[#0c0d15]/50 px-5 py-4 space-y-3.5 rounded-b-[28px]">
+                          
+                          {/* Cost Badge */}
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-emerald-400 text-sm sm:text-base font-extrabold flex items-center gap-1.5 font-sans">
+                              <Tag className="w-4 h-4 text-emerald-400 shrink-0 fill-emerald-400/10" />
+                              From ৳{p.price.toLocaleString()} BDT 
+                              <span className="text-slate-500 text-[11px] font-mono font-medium ml-1">
+                                (Approx. ${(p.price / 120).toFixed(0)} USD)
+                              </span>
+                            </span>
                           </div>
+
+                          {/* Action Buttons inside the card */}
+                          <div className="flex gap-2.5">
+                            {p.liveLink ? (
+                              <a
+                                href={p.liveLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="cursor-pointer bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-rose-950/30 flex-1"
+                              >
+                                <Play className="w-3.5 h-3.5 text-white fill-white" />
+                                Demo
+                              </a>
+                            ) : null}
+
+                            <button
+                              onClick={() => onOrderClick(p)}
+                              className="cursor-pointer bg-purple-600 hover:bg-purple-500 active:scale-[0.98] text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-purple-950/40 flex-1"
+                            >
+                              <ShoppingCart className="w-3.5 h-3.5" />
+                              Buy
+                            </button>
+                          </div>
+
                         </div>
 
                       </div>
@@ -389,3 +438,4 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
     </div>
   );
 }
+
