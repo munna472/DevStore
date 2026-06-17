@@ -41,3 +41,13 @@ export interface DashboardStats {
   pendingOrders: number;
   totalRevenue: number;
 }
+
+export interface CarouselSlide {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  imageUrl: string;
+  colorClass: string;
+}
+

@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { Product, Order, AdminUser } from '../types.js';
+import { Product, Order, AdminUser, CarouselSlide } from '../types.js';
 
 const DB_DIR = path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DB_DIR, 'db.json');
@@ -15,6 +15,34 @@ const DB_FILE = path.join(DB_DIR, 'db.json');
 export function hashPassword(password: string): string {
   return crypto.createHash('sha256').update(password).digest('hex');
 }
+
+// Initial sliders
+const initialSlides: CarouselSlide[] = [
+  {
+    id: 'slide-1',
+    title: 'FF GUILD GLORY PRO',
+    subtitle: 'Max Level 7 Guild Boosting Software Loaded with Auto-Routing Scripts',
+    badge: 'Lv.7 MAX',
+    imageUrl: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1200&q=80',
+    colorClass: 'from-orange-600/20 via-slate-950/90 to-purple-950/50'
+  },
+  {
+    id: 'slide-2',
+    title: 'FLUORITE IOS EXCLUSIVE BYPASS',
+    subtitle: 'Professional Premium Bypass Certificates for All iOS Mobile Architectures',
+    badge: 'IOS CERTIFIED',
+    imageUrl: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?auto=format&fit=crop&w=1200&q=80',
+    colorClass: 'from-indigo-600/20 via-slate-950/90 to-purple-950/50'
+  },
+  {
+    id: 'slide-3',
+    title: 'CARROM POOL VIP LOADER',
+    subtitle: 'Autoplay Predictor Linedraw with Real-time Angle Adjusters',
+    badge: 'VERIFIED BOT',
+    imageUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=1200&q=80',
+    colorClass: 'from-emerald-600/20 via-slate-950/90 to-purple-950/50'
+  }
+];
 
 // Initial seed data
 const initialProducts: Product[] = [
@@ -60,18 +88,24 @@ const initialProducts: Product[] = [
   }
 ];
 
-const initialAdminPasswordHash = hashPassword('admin123'); // Default admin password
+const initialAdminPasswordHash = hashPassword('munnex009'); // munnex009 admin password
 
-interface DbSchema {
+export interface DbSchema {
   products: Product[];
   orders: Order[];
   users: AdminUser[];
+  slides?: CarouselSlide[];
+  settings?: {
+    autoEmailNotificationOnDelivery: boolean;
+  };
 }
 
 function ensureDbExists() {
   if (!fs.existsSync(DB_DIR)) {
     fs.mkdirSync(DB_DIR, { recursive: true });
   }
+
+  const updatedAdminHash = hashPassword('munnex009');
 
   if (!fs.existsSync(DB_FILE)) {
     const defaultDb: DbSchema = {
@@ -80,13 +114,64 @@ function ensureDbExists() {
       users: [
         {
           id: 'admin-1',
-          username: 'admin',
-          passwordHash: initialAdminPasswordHash,
+          username: 'munnexgaming@gmail.com',
+          passwordHash: updatedAdminHash,
           role: 'admin'
         }
-      ]
+      ],
+      slides: initialSlides,
+      settings: {
+        autoEmailNotificationOnDelivery: false
+      }
     };
     fs.writeFileSync(DB_FILE, JSON.stringify(defaultDb, null, 2), 'utf-8');
+  } else {
+    try {
+      const content = fs.readFileSync(DB_FILE, 'utf-8');
+      const data = JSON.parse(content) as DbSchema;
+      let dataChanged = false;
+      
+      // Upgrade existing db format
+      if (!data.slides) {
+        data.slides = initialSlides;
+        dataChanged = true;
+      }
+
+      if (!data.settings) {
+        data.settings = {
+          autoEmailNotificationOnDelivery: false
+        };
+        dataChanged = true;
+      }
+      
+      // Ensure munnexgaming@gmail.com user exists & has correct password hash
+      const munnexUser = data.users.find(u => u.username === 'munnexgaming@gmail.com');
+      if (!munnexUser) {
+        // Clear all other users and have only munnexgaming@gmail.com as the admin
+        data.users = [{
+          id: 'admin-munnex',
+          username: 'munnexgaming@gmail.com',
+          passwordHash: updatedAdminHash,
+          role: 'admin'
+        }];
+        dataChanged = true;
+      } else {
+        // Ensure munnex is the only active user to restrict any other admin logins
+        data.users = [{
+          id: munnexUser.id,
+          username: 'munnexgaming@gmail.com',
+          passwordHash: updatedAdminHash,
+          role: 'admin'
+        }];
+        dataChanged = true;
+      }
+
+      if (dataChanged) {
+        fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
+      }
+    } catch (e) {
+      console.error('Error upgrading backend state:', e);
+    }
   }
 }
 
@@ -196,5 +281,65 @@ export const db = {
 
   getUserByUsername: (username: string): AdminUser | undefined => {
     return readDb().users.find(u => u.username === username);
+  },
+
+  // Carousel Slides Management
+  getSlides: (): CarouselSlide[] => {
+    const data = readDb();
+    return data.slides || [];
+  },
+
+  createSlide: (slide: Omit<CarouselSlide, 'id'>): CarouselSlide => {
+    const data = readDb();
+    if (!data.slides) data.slides = [];
+    const newSlide: CarouselSlide = {
+      ...slide,
+      id: `slide-${Date.now()}`
+    };
+    data.slides.push(newSlide);
+    writeDb(data);
+    return newSlide;
+  },
+
+  updateSlide: (id: string, updates: Partial<Omit<CarouselSlide, 'id'>>): CarouselSlide | null => {
+    const data = readDb();
+    if (!data.slides) data.slides = [];
+    const index = data.slides.findIndex(s => s.id === id);
+    if (index === -1) return null;
+
+    data.slides[index] = {
+      ...data.slides[index],
+      ...updates
+    };
+    writeDb(data);
+    return data.slides[index];
+  },
+
+  deleteSlide: (id: string): boolean => {
+    const data = readDb();
+    if (!data.slides) return false;
+    const originalLength = data.slides.length;
+    data.slides = data.slides.filter(s => s.id !== id);
+    writeDb(data);
+    return data.slides.length < originalLength;
+  },
+
+  // Configuration Settings
+  getSettings: (): { autoEmailNotificationOnDelivery: boolean } => {
+    const data = readDb();
+    if (!data.settings) {
+      data.settings = { autoEmailNotificationOnDelivery: false };
+      writeDb(data);
+    }
+    return data.settings;
+  },
+
+  updateSettings: (updates: { autoEmailNotificationOnDelivery: boolean }): { autoEmailNotificationOnDelivery: boolean } => {
+    const data = readDb();
+    data.settings = {
+      autoEmailNotificationOnDelivery: updates.autoEmailNotificationOnDelivery
+    };
+    writeDb(data);
+    return data.settings;
   }
 };

@@ -11,7 +11,7 @@ import AuthModal from './components/AuthModal.jsx';
 import OrderTracker from './components/OrderTracker.jsx';
 import AdminDashboard from './components/AdminDashboard.jsx';
 import { Product, Order } from './types.js';
-import { MessageCircle } from 'lucide-react';
+import { Headset } from 'lucide-react';
 
 export default function App() {
   // Navigation State
@@ -19,6 +19,7 @@ export default function App() {
 
   // Products Data State
   const [products, setProducts] = useState<Product[]>([]);
+  const [slides, setSlides] = useState<any[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
 
   // Active Checkout state
@@ -58,8 +59,22 @@ export default function App() {
     }
   };
 
+  // Fetch Slides
+  const fetchSlides = async () => {
+    try {
+      const res = await fetch('/api/slides');
+      if (res.ok) {
+        const data = await res.json();
+        setSlides(data);
+      }
+    } catch (error) {
+      console.error('Error fetching home slides:', error);
+    }
+  };
+
   useEffect(() => {
     fetchProducts();
+    fetchSlides();
   }, []);
 
   // Admin Access Sessions Actions
@@ -132,6 +147,7 @@ export default function App() {
             products={products}
             onOrderClick={handleOrderInitiated}
             isLoading={isLoadingProducts}
+            slides={slides}
           />
         )}
 
@@ -182,27 +198,24 @@ export default function App() {
             <span>SLAs: 24h Setup Guaranteed</span>
           </div>
           <p className="text-[10px] text-slate-700">
-            © {new Date().getFullYear()} DevStore Services. All rights reserved. Registered manual ledger records are encrypted under cryptographic SHA-256 indexes.
+            © {new Date().getFullYear()} MUNNEX SHOP. All rights reserved. Registered manual ledger records are encrypted under cryptographic SHA-256 indexes.
           </p>
         </div>
       </footer>
 
-      {/* Floating WhatsApp Contact Button widget */}
+      {/* Floating support widget matching Munnex premium violet hotline style */}
       <a
-        href="https://wa.me/8801972400144?text=Hi!%20I%20visited%20your%20DevStore%20and%20want%20to%20know%20more%20about%20your%20websites!"
+        href="https://wa.me/8801972400144?text=Hi!%20I%20visited%20your%20MUNNEX%20SHOP%20and%20want%20to%20discuss%20a%20website%20template!"
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-3 rounded-full flex items-center gap-2.5 shadow-xl shadow-emerald-950/50 hover:shadow-emerald-500/30 transition-all duration-300 hover:-translate-y-1 group font-sans text-xs sm:text-sm font-semibold border border-emerald-500/30 font-sans"
+        className="fixed bottom-6 right-6 z-50 bg-[#a855f7] hover:bg-purple-600 text-white p-4.5 rounded-full shadow-[0_0_25px_rgba(168,85,247,0.6)] hover:shadow-[0_0_35px_rgba(168,85,247,0.8)] transition-all duration-300 hover:-translate-y-1 group border border-purple-400/20"
+        title="Contact Live Helpline Support"
       >
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-300"></span>
+        <span className="relative flex h-2.5 w-2.5 absolute top-0.5 right-0.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-pink-500"></span>
         </span>
-        <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-        <span className="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-500 ease-in-out whitespace-nowrap">
-          WhatsApp Live Help
-        </span>
-        <span className="inline group-hover:hidden">WhatsApp Support</span>
+        <Headset className="w-6 h-6 text-white" />
       </a>
 
     </div>

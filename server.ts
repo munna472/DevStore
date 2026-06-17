@@ -40,7 +40,7 @@ readDb();
  * BACKEND API ROUTES
  */
 
-// 1. Admin Login
+// 1. Admin Login (strictly munnexgaming@gmail.com and munnex009)
 app.post('/api/auth/login', (req, res) => {
   const { username, password } = req.body;
   
@@ -48,23 +48,110 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(400).json({ error: 'Username and password are required' });
   }
   
-  const user = db.getUserByUsername(username);
-  if (!user) {
+  const cleanUsername = username.trim().toLowerCase();
+
+  // Guard rails: Check exactly the specified admin credentials
+  if (cleanUsername !== 'munnexgaming@gmail.com' || password !== 'munnex009') {
     return res.status(401).json({ error: 'Invalid admin username or password' });
   }
   
-  const incomingHash = hashPassword(password);
-  if (user.passwordHash !== incomingHash) {
-    return res.status(401).json({ error: 'Invalid admin username or password' });
-  }
-  
-  // Return secure session metadata
+  // Return secure session metadata directly, completely bypass database read dependencies for stability
   res.json({
     success: true,
     token: SECURE_ADMIN_TOKEN,
-    username: user.username,
-    role: user.role
+    username: 'munnexgaming@gmail.com',
+    role: 'admin'
   });
+});
+
+// 1a. Settings - Retrieve system configs
+app.get('/api/settings', (req, res) => {
+  try {
+    const settings = db.getSettings();
+    res.json(settings);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve system settings' });
+  }
+});
+
+// 1ab. Settings - Modify system configs
+app.put('/api/settings', requireAdmin, (req, res) => {
+  const { autoEmailNotificationOnDelivery } = req.body;
+  if (autoEmailNotificationOnDelivery === undefined) {
+    return res.status(400).json({ error: 'Missing autoEmailNotificationOnDelivery boolean configuration' });
+  }
+  try {
+    const current = db.updateSettings({ autoEmailNotificationOnDelivery: !!autoEmailNotificationOnDelivery });
+    res.json(current);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to write updated settings configuration' });
+  }
+});
+
+// 1b. Public - Fetch all active slides
+app.get('/api/slides', (req, res) => {
+  try {
+    const slides = db.getSlides();
+    res.json(slides);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve landscape sliders' });
+  }
+});
+
+// 1c. Admin - Create a dynamic slide
+app.post('/api/slides', requireAdmin, (req, res) => {
+  const { title, subtitle, badge, imageUrl, colorClass } = req.body;
+  if (!title || !subtitle || !badge || !imageUrl) {
+    return res.status(400).json({ error: 'Missing required slider parameters (title, subtitle, badge, imageUrl)' });
+  }
+  try {
+    const freshSlide = db.createSlide({
+      title,
+      subtitle,
+      badge,
+      imageUrl,
+      colorClass: colorClass || 'from-purple-600/20 via-slate-950/90 to-purple-950/50'
+    });
+    res.status(201).json(freshSlide);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create slider record' });
+  }
+});
+
+// 1d. Admin - Update a dynamic slide
+app.put('/api/slides/:id', requireAdmin, (req, res) => {
+  const { id } = req.params;
+  const { title, subtitle, badge, imageUrl, colorClass } = req.body;
+  try {
+    const updates: any = {};
+    if (title !== undefined) updates.title = title;
+    if (subtitle !== undefined) updates.subtitle = subtitle;
+    if (badge !== undefined) updates.badge = badge;
+    if (imageUrl !== undefined) updates.imageUrl = imageUrl;
+    if (colorClass !== undefined) updates.colorClass = colorClass;
+    
+    const updated = db.updateSlide(id, updates);
+    if (!updated) {
+      return res.status(404).json({ error: 'Slider slide not found' });
+    }
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update slider setup' });
+  }
+});
+
+// 1e. Admin - Delete dynamic slide
+app.delete('/api/slides/:id', requireAdmin, (req, res) => {
+  const { id } = req.params;
+  try {
+    const success = db.deleteSlide(id);
+    if (!success) {
+      return res.status(404).json({ error: 'Slider slide not found' });
+    }
+    res.json({ success: true, message: 'Slider slide deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete slider setup' });
+  }
 });
 
 // 2. Public - Fetch all services/products
@@ -150,8 +237,52 @@ app.delete('/api/products/:id', requireAdmin, (req, res) => {
   }
 });
 
+// Helper to notify Telegram Bot
+async function notifyTelegramOfNewOrder(order: any) {
+  const chatId = '7834598531';
+  const botToken = '8954339525:AAHxqBc-rnQblAvTZBJJrjPjO6-ew7Ogkr4';
+  const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+  
+  const formattedPrice = Number(order.price || 0).toLocaleString();
+  const dateStr = new Date(order.createdAt).toLocaleString('en-US', { timeZone: 'Asia/Dhaka' });
+
+  const messageText = `⚡ *New Order Received - MUNNEX SHOP* ⚡\n\n` +
+    `🆔 *Order ID:* \`${order.id}\`\n` +
+    `👤 *Customer Name:* ${order.customerName}\n` +
+    `📞 *WhatsApp:* [${order.whatsappNumber}](https://wa.me/${order.whatsappNumber.replace(/[^0-9]/g, '')})\n` +
+    `📱 *Imo:* ${order.imoNumber || 'N/A'}\n\n` +
+    `📦 *Product/Service:* *${order.productTitle}*\n` +
+    `💰 *Total Price:* ৳${formattedPrice} BDT\n\n` +
+    `💳 *Payment:* ${order.paymentMethod}\n` +
+    `📱 *Sender Number:* \`${order.senderMobile}\`\n` +
+    `🧾 *Transaction ID:* \`${order.transactionId}\`\n\n` +
+    `📅 *Date (Dhaka):* ${dateStr}\n` +
+    `⚙️ _Open admin panel to complete delivery!_`;
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text: messageText,
+        parse_mode: 'Markdown',
+        disable_web_page_preview: true
+      })
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Telegram warning response code: ${response.status}. Details:`, errorText);
+    } else {
+      console.log(`Telegram alert successfully pushed to Chat ID ${chatId}`);
+    }
+  } catch (err) {
+    console.error('Error dispatching message alert to Telegram channel:', err);
+  }
+}
+
 // 6. Public - Submit direct checkout order
-app.post('/api/orders', (req, res) => {
+app.post('/api/orders', async (req, res) => {
   const {
     customerName,
     whatsappNumber,
@@ -180,6 +311,12 @@ app.post('/api/orders', (req, res) => {
       senderMobile,
       transactionId
     });
+
+    // Fire Telegram Alert immediately!
+    notifyTelegramOfNewOrder(newOrder).catch((err) => {
+      console.error('Non-blocking Telegram notification failed:', err);
+    });
+
     res.status(201).json({ success: true, order: newOrder });
   } catch (error) {
     res.status(500).json({ error: 'Failed to register the order' });
@@ -241,6 +378,24 @@ app.put('/api/orders/:id/status', requireAdmin, (req, res) => {
     if (!updated) {
       return res.status(404).json({ error: 'Order not found' });
     }
+
+    // Trigger auto-email simulation if status is upgraded to 'Completed' and toggle is active
+    if (status === 'Completed') {
+      try {
+        const settings = db.getSettings();
+        if (settings.autoEmailNotificationOnDelivery) {
+          console.log(`\n========================================`);
+          console.log(`✉️ [AUTO EMAIL SYSTEM] DISPATCHED AUTOMATIC DELIVERY RECEIPT`);
+          console.log(`Recipient: customerName='${updated.customerName}' whatsapp='${updated.whatsappNumber}'`);
+          console.log(`Subject: Your MUNNEX SHOP Order ${updated.id} is now DELIVERED!`);
+          console.log(`Content Slogan: Hi ${updated.customerName}, your website service or gameplay top-up ("${updated.productTitle}") has been successfully delivered and completed by MUNNEX admins.`);
+          console.log(`========================================\n`);
+        }
+      } catch (err) {
+        console.error('Error conducting auto email simulation payload:', err);
+      }
+    }
+
     res.json(updated);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update order status' });
