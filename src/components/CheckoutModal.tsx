@@ -20,7 +20,16 @@ const PAYMENT_ACCOUNTS = [
 ];
 
 export default function CheckoutModal({ product, onClose, onOrderSuccess }: CheckoutModalProps) {
-  const [customerName, setCustomerName] = useState('');
+  const [customerName, setCustomerName] = useState(() => {
+    try {
+      const saved = localStorage.getItem('activeUserSession');
+      if (saved) {
+        const user = JSON.parse(saved);
+        return user.name || '';
+      }
+    } catch (e) {}
+    return '';
+  });
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [imoNumber, setImoNumber] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'bKash' | 'Nagad' | 'Rocket'>('bKash');

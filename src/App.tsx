@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import Header from './components/Header.jsx';
 import ProductGrid from './components/ProductGrid.jsx';
 import CheckoutModal from './components/CheckoutModal.jsx';
+import AuthModal from './components/AuthModal.jsx';
 import OrderTracker from './components/OrderTracker.jsx';
 import AdminDashboard from './components/AdminDashboard.jsx';
 import { Product, Order } from './types.js';
@@ -22,6 +23,18 @@ export default function App() {
 
   // Active Checkout state
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+
+  // Client User Auth States
+  const [activeUser, setActiveUser] = useState<{ name: string; email: string; provider: string } | null>(() => {
+    try {
+      const saved = localStorage.getItem('activeUserSession');
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [pendingProductToBuy, setPendingProductToBuy] = useState<Product | null>(null);
 
   // Admin Session State (immune to page refreshes)
   const [adminToken, setAdminToken] = useState<string | null>(() => {
@@ -69,6 +82,33 @@ export default function App() {
     fetchProducts();
   };
 
+  // User Authentication Actions
+  const handleUserLogout = () => {
+    localStorage.removeItem('activeUserSession');
+    setActiveUser(null);
+  };
+
+  const handleUserAuthSuccess = (userSession: { name: string; email: string; provider: string }) => {
+    localStorage.setItem('activeUserSession', JSON.stringify(userSession));
+    setActiveUser(userSession);
+    setIsAuthModalOpen(false);
+
+    // If buyer requested a template prior to logging in, engage checkout instantly
+    if (pendingProductToBuy) {
+      setSelectedProduct(pendingProductToBuy);
+      setPendingProductToBuy(null);
+    }
+  };
+
+  const handleOrderInitiated = (prod: Product) => {
+    if (activeUser) {
+      setSelectedProduct(prod);
+    } else {
+      setPendingProductToBuy(prod);
+      setIsAuthModalOpen(true);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-indigo-500/30 selection:text-indigo-200">
       
@@ -78,13 +118,19 @@ export default function App() {
         setView={setView} 
         isAdminLoggedIn={!!adminToken}
         onLogout={handleAdminLogout}
+        activeUser={activeUser}
+        onUserLogout={handleUserLogout}
+        onUserLoginClick={() => {
+          setPendingProductToBuy(null);
+          setIsAuthModalOpen(true);
+        }}
       />
 
       <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 space-y-12">
         {currentView === 'home' && (
           <ProductGrid 
             products={products}
-            onOrderClick={setSelectedProduct}
+            onOrderClick={handleOrderInitiated}
             isLoading={isLoadingProducts}
           />
         )}
@@ -108,6 +154,17 @@ export default function App() {
           product={selectedProduct}
           onClose={() => setSelectedProduct(null)}
           onOrderSuccess={handleOrderSubmitted}
+        />
+      )}
+
+      {/* User Login/Signup/Google Authentication Gate Overlay */}
+      {isAuthModalOpen && (
+        <AuthModal 
+          onClose={() => {
+            setIsAuthModalOpen(false);
+            setPendingProductToBuy(null);
+          }}
+          onAuthSuccess={handleUserAuthSuccess}
         />
       )}
 
