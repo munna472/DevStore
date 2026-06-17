@@ -314,41 +314,41 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
                 </div>
 
                 {/* Grid for this category's products */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-6 lg:gap-8">
                   {productsByCategory[categoryName].map((p) => {
                     const features = getProductFeatures(p);
                     const platIcon = getPlatformIcon(p);
                     return (
                       <div 
                         key={p.id}
-                        className="group flex flex-col h-full bg-[#11131e] border border-[#26214a]/80 hover:border-purple-500/50 rounded-[28px] overflow-hidden shadow-lg hover:shadow-[0_0_24px_rgba(168,85,247,0.15)] transition-all duration-300 relative"
+                        className="group flex flex-col h-full bg-[#11131e] border border-[#26214a]/80 hover:border-purple-500/50 rounded-[18px] sm:rounded-[28px] overflow-hidden shadow-lg hover:shadow-[0_0_24px_rgba(168,85,247,0.15)] transition-all duration-300 relative"
                         id={`product-card-${p.id}`}
                       >
                         
                         {/* Top title and platform/verify bar */}
-                        <div className="px-5 pt-5 pb-3 flex items-center gap-3">
+                        <div className="px-3 pt-3 pb-2 sm:px-5 sm:pt-5 sm:pb-3 flex items-center gap-2 sm:gap-3">
                           {/* Platform logo square */}
-                          <div className="w-12 h-12 rounded-[18px] bg-[#0d0e15] border border-purple-950/40 flex items-center justify-center shrink-0 shadow-inner group-hover:border-purple-500/30 transition-colors">
+                          <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-[12px] sm:rounded-[18px] bg-[#0d0e15] border border-purple-950/40 flex items-center justify-center shrink-0 shadow-inner group-hover:border-purple-500/30 transition-colors [&_svg]:w-4 [&_svg]:h-4 sm:[&_svg]:w-5 sm:[&_svg]:h-5">
                             {platIcon}
                           </div>
                           
                           {/* Title and verified state column */}
                           <div className="flex-1 min-w-0">
-                            <h4 className="text-sm font-black text-white uppercase tracking-wide truncate group-hover:text-purple-300 transition-colors">
+                            <h4 className="text-xs sm:text-sm font-black text-white uppercase tracking-wide truncate group-hover:text-purple-300 transition-colors">
                               {p.title}
                             </h4>
                             
                             {/* Verified check */}
-                            <div className="flex items-center gap-1.5 mt-0.5 text-emerald-400">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                              <span className="text-[11px] font-bold tracking-wide">Verified</span>
+                            <div className="flex items-center gap-1 mt-0.5 text-emerald-450">
+                              <CheckCircle2 className="w-3 h-3 sm:w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              <span className="text-[9px] sm:text-[11px] font-bold tracking-wide">Verified</span>
                             </div>
                           </div>
                         </div>
 
                         {/* Image Preview - Inset screenshot matching reference layout */}
-                        <div className="px-5 pb-1">
-                          <div className="relative aspect-video rounded-2xl overflow-hidden bg-[#0c0d13] border border-purple-950/20 group-hover:border-purple-500/20 transition-colors">
+                        <div className="px-3 pb-1 sm:px-5 sm:pb-1">
+                          <div className="relative aspect-video rounded-xl sm:rounded-2xl overflow-hidden bg-[#0c0d13] border border-purple-950/20 group-hover:border-purple-500/20 transition-colors">
                             <img
                               src={p.imageUrl}
                               alt={p.title}
@@ -356,25 +356,25 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
                               className="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-[1.02] transition-transform duration-500"
                             />
                             {/* Small category tag */}
-                            <div className="absolute top-2.5 right-2.5 bg-[#0d0e14]/90 backdrop-blur-md text-purple-400 text-[9px] font-black px-2 py-0.5 rounded border border-purple-950/30 uppercase tracking-widest font-mono">
+                            <div className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 bg-[#0d0e14]/90 backdrop-blur-md text-purple-400 text-[8px] sm:text-[9px] font-black px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded border border-purple-950/30 uppercase tracking-widest font-mono">
                               {p.category}
                             </div>
                           </div>
                         </div>
 
                         {/* Description content */}
-                        <div className="flex flex-col flex-1 px-5 pt-3 pb-4">
-                          <div className="flex-1 space-y-3">
-                            <p className="text-xs text-slate-400 font-medium leading-relaxed line-clamp-3">
+                        <div className="flex flex-col flex-1 px-3 pt-2 pb-3 sm:px-5 sm:pt-3 sm:pb-4">
+                          <div className="flex-1 space-y-2 sm:space-y-3">
+                            <p className="text-[10px] sm:text-xs text-slate-400 font-medium leading-normal sm:leading-relaxed line-clamp-2 sm:line-clamp-3">
                               {p.description}
                             </p>
 
                             {/* Tags pill list matching reference screen tags */}
-                            <div className="flex flex-wrap gap-1.5 pt-1.5">
+                            <div className="flex flex-wrap gap-1 sm:gap-1.5 pt-1 sm:pt-1.5">
                               {features.map((feat) => (
                                 <span 
                                   key={feat}
-                                  className="bg-[#131525] hover:bg-[#181a30] border border-purple-950/50 text-purple-300 text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 transition-colors group-hover:border-purple-950/80"
+                                  className="bg-[#131525] hover:bg-[#181a30] border border-purple-950/50 text-purple-300 text-[8px] sm:text-[10px] font-bold px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg flex items-center gap-1 sm:gap-1.5 transition-colors group-hover:border-purple-950/80 [&_svg]:w-2.5 [&_svg]:h-2.5 sm:[&_svg]:w-3.5 sm:[&_svg]:h-3.5"
                                 >
                                   {getTagIcon(feat)}
                                   <span className="lowercase">{feat}</span>
@@ -385,38 +385,38 @@ export default function ProductGrid({ products, onOrderClick, isLoading, slides 
                         </div>
 
                         {/* Pricing and Action row matching reference layout */}
-                        <div className="border-t border-[#26214a]/30 bg-[#0c0d15]/50 px-5 py-4 space-y-3.5 rounded-b-[28px]">
+                        <div className="border-t border-[#26214a]/30 bg-[#0c0d15]/50 px-3 py-2.5 sm:px-5 sm:py-4 space-y-2 sm:space-y-3.5 rounded-b-[18px] sm:rounded-b-[28px]">
                           
                           {/* Cost Badge */}
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-emerald-400 text-sm sm:text-base font-extrabold flex items-center gap-1.5 font-sans">
-                              <Tag className="w-4 h-4 text-emerald-400 shrink-0 fill-emerald-400/10" />
+                          <div className="flex items-center gap-1.5 select-none">
+                            <span className="text-emerald-400 text-[11px] sm:text-base font-extrabold flex items-center flex-wrap gap-1 sm:gap-1.5 font-sans">
+                              <Tag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0 fill-emerald-400/10" />
                               From ৳{p.price.toLocaleString()} BDT 
-                              <span className="text-slate-500 text-[11px] font-mono font-medium ml-1">
-                                (Approx. ${(p.price / 120).toFixed(0)} USD)
+                              <span className="text-slate-500 text-[9px] sm:text-[11px] font-mono font-medium block sm:inline ml-0.5 sm:ml-1">
+                                (~ ${(p.price / 120).toFixed(0)})
                               </span>
                             </span>
                           </div>
 
                           {/* Action Buttons inside the card */}
-                          <div className="flex gap-2.5">
+                          <div className="flex gap-1.5 sm:gap-2.5">
                             {p.liveLink ? (
                               <a
                                 href={p.liveLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="cursor-pointer bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-rose-950/30 flex-1"
+                                className="cursor-pointer bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-extrabold text-[10px] sm:text-xs px-2 sm:px-4 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl transition flex items-center justify-center gap-1 sm:gap-1.5 shadow-md shadow-rose-950/30 flex-1 [&_svg]:w-3 [&_svg]:h-3 sm:[&_svg]:w-3.5 sm:[&_svg]:h-3.5"
                               >
-                                <Play className="w-3.5 h-3.5 text-white fill-white" />
+                                <Play className="text-white fill-white" />
                                 Demo
                               </a>
                             ) : null}
 
                             <button
                               onClick={() => onOrderClick(p)}
-                              className="cursor-pointer bg-purple-600 hover:bg-purple-500 active:scale-[0.98] text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-purple-950/40 flex-1"
+                              className="cursor-pointer bg-purple-600 hover:bg-purple-500 active:scale-[0.98] text-white font-extrabold text-[10px] sm:text-xs px-2 sm:px-4 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl transition flex items-center justify-center gap-1 sm:gap-1.5 shadow-md shadow-purple-950/40 flex-1 [&_svg]:w-3 [&_svg]:h-3 sm:[&_svg]:w-3.5 sm:[&_svg]:h-3.5"
                             >
-                              <ShoppingCart className="w-3.5 h-3.5" />
+                              <ShoppingCart />
                               Buy
                             </button>
                           </div>
